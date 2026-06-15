@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💵</text></svg>" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KASFLOW - Kelola Produk</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-brand">
+      <div class="brand-icon">💵</div>
+      <div>
+        <div class="brand-name">KAS FLOW</div>
+        <div class="brand-sub">Toko Serba 35</div>
+      </div>
+    </div>
+    <div class="header-title">
+      <h1>Kelola Produk</h1>
+      <div class="header-date" id="headerDate"></div>
+    </div>
+  </header>
+
+  <div id="sidebar"></div>
+
+  <main class="main-content">
+    <div class="search-bar">
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="form-control" id="searchProduk" placeholder="Cari Produk..." oninput="renderTable()" />
+      </div>
+      <button class="btn btn-primary" style="margin-left:auto" onclick="openModal()">+ Tambah Produk</button>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Nama Produk</th>
+            <th>Harga Jual</th>
+            <th>Stok</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="produkBody"></tbody>
+      </table>
+      <p id="emptyMsg" style="text-align:center;padding:30px;color:var(--text-muted);display:none">Tidak ada produk ditemukan.</p>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL TAMBAH/EDIT PRODUK -->
+<div class="modal-backdrop" id="produkModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Tambah Produk</h3>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+
+    <input type="hidden" id="editId" />
+
+    <div class="form-group">
+      <label class="form-label">Nama Produk</label>
+      <input type="text" class="form-control" id="mNama" placeholder="Cth: Kemeja Batik" />
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Harga Jual (Rp)</label>
+        <input type="number" class="form-control" id="mHarga" placeholder="35000" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Stok Awal</label>
+        <input type="number" class="form-control" id="mStok" placeholder="0" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Kategori</label>
+      <div class="category-grid" id="catGrid">
+        <div class="cat-pill" onclick="selectCat(this,'Atasan')">Atasan</div>
+        <div class="cat-pill" onclick="selectCat(this,'Bawahan')">Bawahan</div>
+        <div class="cat-pill" onclick="selectCat(this,'Aksesoris')">Aksesoris</div>
+        <div class="cat-pill" onclick="selectCat(this,'Sepatu')">Sepatu</div>
+        <div class="cat-pill" onclick="selectCat(this,'Outer')">Outer</div>
+        <div class="cat-pill" onclick="selectCat(this,'Lainnya')">Lainnya</div>
+      </div>
+      <input type="hidden" id="mKategori" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Deskripsi (opsional)</label>
+      <input type="text" class="form-control" id="mDeskripsi" placeholder="Cth: Lengan panjang" />
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Batal</button>
+      <button class="btn btn-success" onclick="simpanProduk()">Simpan Produk</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+  Auth.check();
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('headerDate').textContent = todayLabel();
+    document.getElementById('sidebar').innerHTML = sidebarHTML('kelola-produk');
+    renderTable();
+  });
+
+  function renderTable() {
+    const q = document.getElementById('searchProduk').value.trim();
+    const list = q ? Produk.search(q) : Produk.getAll();
+    const tbody = document.getElementById('produkBody');
+    const emptyEl = document.getElementById('emptyMsg');
+
+    if (list.length === 0) {
+      tbody.innerHTML = '';
+      emptyEl.style.display = 'block';
+      return;
+    }
+    emptyEl.style.display = 'none';
+
+    tbody.innerHTML = list.map(p => `
+      <tr>
+        <td class="fw-700">${p.nama}</td>
+        <td class="font-mono">${rupiah(p.harga)}</td>
+        <td class="fw-700">${p.stok} pcs</td>
+        <td><span class="badge ${p.stok > 0 ? 'badge-green' : 'badge-red'}">${p.stok > 0 ? 'Tersedia' : 'Habis'}</span></td>
+        <td>
+          <button class="btn-icon edit" onclick="openEditModal(${p.id})" title="Edit">✏️</button>
+          <button class="btn-icon del" onclick="hapusProduk(${p.id})" title="Hapus">🗑️</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function openModal(id = null) {
+    document.getElementById('modalTitle').textContent = id ? 'Edit Produk' : 'Tambah Produk';
+    document.getElementById('editId').value = id || '';
+    document.getElementById('mNama').value = '';
+    document.getElementById('mHarga').value = '';
+    document.getElementById('mStok').value = '';
+    document.getElementById('mKategori').value = '';
+    document.getElementById('mDeskripsi').value = '';
+    document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+    document.getElementById('produkModal').classList.add('open');
+  }
+
+  function openEditModal(id) {
+    const p = Produk.getById(id);
+    if (!p) return;
+    openModal(id);
+    document.getElementById('mNama').value = p.nama;
+    document.getElementById('mHarga').value = p.harga;
+    document.getElementById('mStok').value = p.stok;
+    document.getElementById('mKategori').value = p.kategori;
+    document.getElementById('mDeskripsi').value = p.deskripsi || '';
+    document.querySelectorAll('.cat-pill').forEach(pill => {
+      if (pill.textContent === p.kategori) pill.classList.add('active');
+    });
+  }
+
+  function closeModal() { document.getElementById('produkModal').classList.remove('open'); }
+
+  function selectCat(el, cat) {
+    document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('mKategori').value = cat;
+  }
+
+  function simpanProduk() {
+    const id        = document.getElementById('editId').value;
+    const nama      = document.getElementById('mNama').value.trim();
+    const harga     = parseInt(document.getElementById('mHarga').value);
+    const stok      = parseInt(document.getElementById('mStok').value);
+    const kategori  = document.getElementById('mKategori').value;
+    const deskripsi = document.getElementById('mDeskripsi').value.trim();
+
+    if (!nama)          { showToast('Nama produk wajib diisi!', 'error'); return; }
+    if (!harga || harga <= 0) { showToast('Harga harus lebih dari 0!', 'error'); return; }
+    if (isNaN(stok) || stok < 0) { showToast('Stok tidak valid!', 'error'); return; }
+    if (!kategori)      { showToast('Pilih kategori produk!', 'error'); return; }
+
+    const data = { nama, harga, stok, kategori, deskripsi };
+
+    if (id) {
+      Produk.update(parseInt(id), data);
+      showToast(`Produk "${nama}" berhasil diperbarui!`, 'success');
+    } else {
+      Produk.add(data);
+      showToast(`Produk "${nama}" berhasil ditambahkan!`, 'success');
+    }
+
+    closeModal();
+    renderTable();
+  }
+
+  function hapusProduk(id) {
+    const p = Produk.getById(id);
+    if (!p) return;
+    confirmDelete(`Hapus produk "${p.nama}"? Tindakan ini tidak dapat dibatalkan.`, () => {
+      Produk.delete(id);
+      showToast(`Produk "${p.nama}" dihapus.`, 'info');
+      renderTable();
+    });
+  }
+</script>
+</body>
+</html>

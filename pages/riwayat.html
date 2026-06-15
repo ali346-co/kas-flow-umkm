@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💵</text></svg>" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KASFLOW - Riwayat</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-brand">
+      <div class="brand-icon">💵</div>
+      <div>
+        <div class="brand-name">KAS FLOW</div>
+        <div class="brand-sub">Toko Serba 35</div>
+      </div>
+    </div>
+    <div class="header-title">
+      <h1>Riwayat</h1>
+      <div class="header-date" id="headerDate"></div>
+    </div>
+  </header>
+
+  <div id="sidebar"></div>
+
+  <main class="main-content">
+
+    <!-- FILTER -->
+    <div class="filter-row">
+      <select class="form-control" id="filterMetode" style="width:200px" onchange="renderTable()">
+        <option value="">Semua Metode</option>
+        <option value="Tunai">Tunai</option>
+        <option value="Transfer">Transfer</option>
+      </select>
+      <input type="date" class="form-control" id="filterTanggal" style="width:180px" onchange="renderTable()" />
+      <button class="btn btn-outline" onclick="resetFilter()">Reset Filter</button>
+      <div style="margin-left:auto;font-size:13px;color:var(--text-muted)">
+        Total: <span id="totalCount" class="fw-700" style="color:var(--text-primary)">0</span> transaksi
+        | <span id="totalNominal" class="font-mono fw-700" style="color:var(--accent-green)">Rp 0</span>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>No. Transaksi</th>
+            <th>Waktu</th>
+            <th>Item</th>
+            <th>Metode</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody id="txTableBody"></tbody>
+      </table>
+      <p id="emptyMsg" style="text-align:center;padding:30px;color:var(--text-muted);display:none">Tidak ada data transaksi.</p>
+    </div>
+  </main>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+  Auth.check();
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('headerDate').textContent = todayLabel();
+    document.getElementById('sidebar').innerHTML = sidebarHTML('riwayat');
+    // Set today as default filter
+    document.getElementById('filterTanggal').value = new Date().toISOString().split('T')[0];
+    renderTable();
+  });
+
+  function renderTable() {
+    const metode  = document.getElementById('filterMetode').value;
+    const tanggal = document.getElementById('filterTanggal').value;
+
+    let list = Transaksi.getAll();
+    if (metode)  list = list.filter(t => t.metode === metode);
+    if (tanggal) list = list.filter(t => t.waktu.startsWith(tanggal));
+
+    const tbody  = document.getElementById('txTableBody');
+    const emptyEl = document.getElementById('emptyMsg');
+
+    document.getElementById('totalCount').textContent  = list.length;
+    document.getElementById('totalNominal').textContent = rupiah(Transaksi.totalPendapatan(list));
+
+    if (list.length === 0) {
+      tbody.innerHTML = '';
+      emptyEl.style.display = 'block';
+      return;
+    }
+    emptyEl.style.display = 'none';
+
+    tbody.innerHTML = list.map(t => {
+      const itemStr = t.items.map(i => `${i.nama} x${i.qty}`).join(', ');
+      const metodeBadge = t.metode === 'Tunai'
+        ? `<span class="badge badge-green">Tunai</span>`
+        : `<span class="badge badge-blue">Transfer</span>`;
+      return `
+        <tr>
+          <td class="font-mono fw-700">${t.no}</td>
+          <td>${formatTime(t.waktu)}</td>
+          <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${itemStr}</td>
+          <td>${metodeBadge}</td>
+          <td class="font-mono fw-700 text-green">${rupiah(t.total)}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function resetFilter() {
+    document.getElementById('filterMetode').value = '';
+    document.getElementById('filterTanggal').value = '';
+    renderTable();
+  }
+</script>
+</body>
+</html>

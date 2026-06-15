@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KASFLOW - Tambah Produk</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-brand">
+      <div class="brand-icon">💵</div>
+      <div>
+        <div class="brand-name">KAS FLOW</div>
+        <div class="brand-sub">Toko Serba 35</div>
+      </div>
+    </div>
+    <div class="header-title">
+      <h1>Tambah Produk</h1>
+      <div class="header-date" id="headerDate"></div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline" onclick="window.location.href='kelola-produk.html'">← Kembali</button>
+    </div>
+  </header>
+
+  <div id="sidebar"></div>
+
+  <main class="main-content">
+    <div class="grid-2" style="gap:20px;align-items:start">
+
+      <!-- LEFT: INFO & STOK -->
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card">
+          <h2 style="font-size:16px;font-weight:700;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--border)">Informasi Produk</h2>
+          <div class="form-group">
+            <label class="form-label">Nama Produk</label>
+            <input type="text" class="form-control" id="nama" placeholder="Cth: Kemeja Batik" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Harga Jual</label>
+            <input type="number" class="form-control" id="harga" placeholder="Cth: 200000" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Deskripsi Produk</label>
+            <input type="text" class="form-control" id="deskripsi" placeholder="Cth: Lengan Panjang" />
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="font-size:16px;font-weight:700;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--border)">Stok Produk</h2>
+          <div class="form-group">
+            <label class="form-label">Penambahan Stok Produk</label>
+            <input type="number" class="form-control" id="stok" placeholder="0" min="0" />
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:-8px">Satuan: pcs</div>
+        </div>
+      </div>
+
+      <!-- RIGHT: KATEGORI & FOTO -->
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card">
+          <h2 style="font-size:16px;font-weight:700;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border)">Kategori Produk</h2>
+          <label class="form-label" style="margin-bottom:10px">Pilih Kategori</label>
+          <div class="category-grid">
+            <div class="cat-pill" onclick="selectCat(this,'Atasan')">Atasan</div>
+            <div class="cat-pill" onclick="selectCat(this,'Bawahan')">Bawahan</div>
+            <div class="cat-pill" onclick="selectCat(this,'Aksesoris')">Aksesoris</div>
+            <div class="cat-pill" onclick="selectCat(this,'Sepatu')">Sepatu</div>
+            <div class="cat-pill" onclick="selectCat(this,'Outer')">Outer</div>
+            <div class="cat-pill" onclick="selectCat(this,'Lainnya')">Lainnya</div>
+          </div>
+          <input type="hidden" id="kategori" />
+        </div>
+
+        <div class="card">
+          <h2 style="font-size:16px;font-weight:700;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border)">Foto Produk</h2>
+          <div class="upload-box" onclick="document.getElementById('fileInput').click()">
+            <div class="upload-icon" id="uploadIcon">📤</div>
+            <p id="uploadText">Klik Untuk Unggah Foto</p>
+            <small>PNG, JPG, JPEG</small>
+          </div>
+          <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="previewFoto(this)" />
+          <img id="previewImg" src="" alt="" style="display:none;width:100%;border-radius:var(--radius-md);margin-top:12px;object-fit:cover;max-height:180px" />
+        </div>
+
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-outline" style="flex:1" onclick="resetForm()">Reset</button>
+          <button class="btn btn-success" style="flex:2;padding:12px" onclick="simpanProduk()">Simpan Produk</button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+  Auth.check();
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('headerDate').textContent = todayLabel();
+    document.getElementById('sidebar').innerHTML = sidebarHTML('kelola-produk');
+  });
+
+  function selectCat(el, cat) {
+    document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('kategori').value = cat;
+  }
+
+  function previewFoto(input) {
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = document.getElementById('previewImg');
+        img.src = e.target.result;
+        img.style.display = 'block';
+        document.getElementById('uploadText').textContent = input.files[0].name;
+        document.getElementById('uploadIcon').textContent = '✅';
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+
+  function simpanProduk() {
+    const nama      = document.getElementById('nama').value.trim();
+    const harga     = parseInt(document.getElementById('harga').value);
+    const stok      = parseInt(document.getElementById('stok').value) || 0;
+    const kategori  = document.getElementById('kategori').value;
+    const deskripsi = document.getElementById('deskripsi').value.trim();
+
+    if (!nama)          { showToast('Nama produk wajib diisi!', 'error'); return; }
+    if (!harga || harga <= 0) { showToast('Harga harus lebih dari 0!', 'error'); return; }
+    if (!kategori)      { showToast('Pilih kategori produk!', 'error'); return; }
+
+    Produk.add({ nama, harga, stok, kategori, deskripsi });
+    showToast(`Produk "${nama}" berhasil disimpan!`, 'success');
+    setTimeout(() => window.location.href = 'kelola-produk.html', 1200);
+  }
+
+  function resetForm() {
+    document.getElementById('nama').value = '';
+    document.getElementById('harga').value = '';
+    document.getElementById('stok').value = '';
+    document.getElementById('deskripsi').value = '';
+    document.getElementById('kategori').value = '';
+    document.getElementById('previewImg').style.display = 'none';
+    document.getElementById('uploadText').textContent = 'Klik Untuk Unggah Foto';
+    document.getElementById('uploadIcon').textContent = '📤';
+    document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+  }
+</script>
+</body>
+</html>

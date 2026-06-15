@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💵</text></svg>" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KASFLOW - Laba-Rugi</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    .bar-wrap { display:flex; flex-direction:column; align-items:center; gap:4px; flex:1; }
+    .bar-container { width:100%; height:100px; display:flex; align-items:flex-end; justify-content:center; }
+    .bar-inner { width:70%; border-radius:4px 4px 0 0; overflow:hidden; position:relative; }
+    .bar-income-seg { background:var(--accent-green); }
+    .bar-expense-seg { background:var(--accent-red); }
+    .chart-day-label { font-size:10px; color:var(--text-muted); margin-top:4px; }
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-brand">
+      <div class="brand-icon">💵</div>
+      <div>
+        <div class="brand-name">KAS FLOW</div>
+        <div class="brand-sub">Toko Serba 35</div>
+      </div>
+    </div>
+    <div class="header-title">
+      <h1>Laba-Rugi</h1>
+      <div class="header-date" id="headerDate"></div>
+    </div>
+  </header>
+
+  <div id="sidebar"></div>
+
+  <main class="main-content">
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="harian" onclick="switchTab(this,'harian')">Harian</button>
+      <button class="tab-btn" data-tab="mingguan" onclick="switchTab(this,'mingguan')">Mingguan</button>
+      <button class="tab-btn" data-tab="bulanan" onclick="switchTab(this,'bulanan')">Bulanan</button>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat-card">
+        <div class="stat-label">↑ Total Penjualan</div>
+        <div class="stat-value green font-mono" id="statPenjualan">Rp 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">↓ Total Pengeluaran</div>
+        <div class="stat-value red font-mono" id="statPengeluaran">Rp 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">💵 Laba Bersih</div>
+        <div class="stat-value cyan font-mono" id="statLaba">Rp 0</div>
+      </div>
+    </div>
+
+    <!-- CHART + TOP PRODUK -->
+    <div class="grid-2" style="margin-top:16px;gap:16px">
+
+      <!-- CHART -->
+      <div class="card">
+        <h2 style="font-size:14px;font-weight:700;margin-bottom:16px">Grafik Laba-Rugi 7 Hari</h2>
+        <div style="display:flex;align-items:flex-end;gap:8px;height:120px;padding-bottom:8px" id="chartBars"></div>
+        <div style="display:flex;gap:16px;margin-top:12px;font-size:12px">
+          <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:2px;background:var(--accent-green);display:inline-block"></span>Pemasukan</span>
+          <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:2px;background:var(--accent-red);display:inline-block"></span>Pengeluaran</span>
+        </div>
+      </div>
+
+      <!-- TOP PRODUK -->
+      <div class="card">
+        <div class="section-header">
+          <h2 style="color:var(--accent-green)">Produk Terlaris</h2>
+          <span style="color:var(--accent-cyan);font-size:12px;font-weight:600">Minggu Ini</span>
+        </div>
+        <div id="topProduk"></div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+  Auth.check();
+  let currentTab = 'harian';
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('headerDate').textContent = todayLabel();
+    document.getElementById('sidebar').innerHTML = sidebarHTML('laba-rugi');
+    renderData();
+    renderChart();
+    renderTopProduk();
+  });
+
+  function switchTab(btn, tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentTab = tab;
+    renderData();
+  }
+
+  function filterByTab(tab) {
+    const today  = new Date().toISOString().split('T')[0];
+    const month  = today.slice(0, 7);
+    const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
+
+    const allTx  = Transaksi.getAll();
+    const allExp = Pengeluaran.getAll();
+
+    let txList, expList;
+    if (tab === 'harian') {
+      txList  = allTx.filter(t => t.waktu.startsWith(today));
+      expList = allExp.filter(e => e.tanggal === today);
+    } else if (tab === 'mingguan') {
+      txList  = allTx.filter(t => t.waktu.split('T')[0] >= weekAgo);
+      expList = allExp.filter(e => e.tanggal >= weekAgo);
+    } else {
+      txList  = allTx.filter(t => t.waktu.startsWith(month));
+      expList = allExp.filter(e => e.tanggal.startsWith(month));
+    }
+    return { txList, expList };
+  }
+
+  function renderData() {
+    const { txList, expList } = filterByTab(currentTab);
+    const penjualan  = Transaksi.totalPendapatan(txList);
+    const pengeluaran = Pengeluaran.total(expList);
+    const laba = penjualan - pengeluaran;
+
+    document.getElementById('statPenjualan').textContent  = rupiah(penjualan);
+    document.getElementById('statPengeluaran').textContent = rupiah(pengeluaran);
+    const labaEl = document.getElementById('statLaba');
+    labaEl.textContent = rupiah(laba);
+    labaEl.style.color = laba >= 0 ? 'var(--accent-cyan)' : 'var(--accent-red)';
+  }
+
+  function renderChart() {
+    const days = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+    const today = new Date();
+    const bars = [];
+
+    // Build 7-day data
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const dateStr = d.toISOString().split('T')[0];
+      const dayLabel = days[d.getDay()];
+
+      const txDay  = Transaksi.getAll().filter(t => t.waktu.startsWith(dateStr));
+      const expDay = Pengeluaran.getAll().filter(e => e.tanggal === dateStr);
+      const inc = Transaksi.totalPendapatan(txDay);
+      const exp = Pengeluaran.total(expDay);
+      bars.push({ label: dayLabel, inc, exp });
+    }
+
+    const maxVal = Math.max(...bars.map(b => b.inc + b.exp), 1);
+    const chartEl = document.getElementById('chartBars');
+
+    chartEl.innerHTML = bars.map(b => {
+      const incH  = Math.round((b.inc / maxVal) * 90);
+      const expH  = Math.round((b.exp / maxVal) * 90);
+      const totalH = incH + expH || 4;
+      return `
+        <div class="bar-wrap">
+          <div class="bar-container">
+            <div class="bar-inner" style="height:${totalH}px">
+              <div class="bar-income-seg" style="height:${incH}px"></div>
+              <div class="bar-expense-seg" style="height:${expH}px"></div>
+            </div>
+          </div>
+          <div class="chart-day-label">${b.label}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderTopProduk() {
+    const top = Transaksi.getTopProduk(5);
+    document.getElementById('topProduk').innerHTML = top.map((p, i) => `
+      <div class="top-product-item">
+        <div class="rank">${i+1}</div>
+        <div class="name">${p.nama}</div>
+        <div class="qty">${p.qty}</div>
+      </div>
+    `).join('') || '<p style="color:var(--text-muted);font-size:13px">Belum ada data penjualan.</p>';
+  }
+
+  function exportPDF() {
+    showToast('Fitur ekspor PDF memerlukan backend server (PHP).', 'info');
+  }
+</script>
+</body>
+</html>

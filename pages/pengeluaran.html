@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💵</text></svg>" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KASFLOW - Pengeluaran</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-brand">
+      <div class="brand-icon">💵</div>
+      <div>
+        <div class="brand-name">KAS FLOW</div>
+        <div class="brand-sub">Toko Serba 35</div>
+      </div>
+    </div>
+    <div class="header-title">
+      <h1>Pengeluaran</h1>
+      <div class="header-date" id="headerDate"></div>
+    </div>
+  </header>
+
+  <div id="sidebar"></div>
+
+  <main class="main-content">
+    <div class="grid-2" style="gap:20px;align-items:start">
+
+      <!-- FORM -->
+      <div class="card">
+        <h2 style="font-size:16px;font-weight:700;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--border)">Catatan Pengeluaran</h2>
+
+        <div class="form-group">
+          <label class="form-label">Kategori</label>
+          <input type="text" class="form-control" id="kategori" placeholder="Cth: Bensin" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nominal</label>
+          <input type="number" class="form-control" id="nominal" placeholder="Cth: 200000" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tanggal</label>
+          <input type="date" class="form-control" id="tanggal" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Keterangan (opsional)</label>
+          <input type="text" class="form-control" id="keterangan" placeholder="Cth: BBM motor" />
+        </div>
+        <button class="btn btn-primary" style="width:100%;padding:12px;font-size:14px;margin-top:4px" onclick="simpanPengeluaran()">
+          + Simpan Pengeluaran
+        </button>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div style="display:flex;flex-direction:column;gap:16px">
+
+        <!-- PENGELUARAN HARI INI -->
+        <div class="card">
+          <div class="section-header">
+            <h2>▼ Pengeluaran Hari Ini</h2>
+          </div>
+          <ul class="tx-list" id="listHariIni"></ul>
+          <p id="emptyHariIni" style="color:var(--text-muted);font-size:13px;display:none">Belum ada pengeluaran hari ini.</p>
+        </div>
+
+        <!-- TOTAL BULAN INI -->
+        <div class="card">
+          <div class="section-header">
+            <h2>▼ Total Bulan Ini</h2>
+          </div>
+          <div class="stat-value red font-mono" id="totalBulan" style="font-size:26px;margin-top:4px">Rp 0</div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+  Auth.check();
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('headerDate').textContent = todayLabel();
+    document.getElementById('sidebar').innerHTML = sidebarHTML('pengeluaran');
+    // Set today as default date
+    document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+    render();
+  });
+
+  function render() {
+    const todayList  = Pengeluaran.getToday();
+    const monthList  = Pengeluaran.getThisMonth();
+    const listEl     = document.getElementById('listHariIni');
+    const emptyEl    = document.getElementById('emptyHariIni');
+
+    document.getElementById('totalBulan').textContent = rupiah(Pengeluaran.total(monthList));
+
+    if (todayList.length === 0) {
+      listEl.innerHTML = '';
+      emptyEl.style.display = 'block';
+      return;
+    }
+    emptyEl.style.display = 'none';
+    listEl.innerHTML = todayList.map(e => `
+      <li class="tx-item">
+        <div class="tx-icon expense">💲</div>
+        <div class="tx-info">
+          <div class="tx-name">${e.kategori}</div>
+          <div class="tx-meta">${e.tanggal} › Pengeluaran</div>
+        </div>
+        <div class="tx-amount">
+          <div class="amount red">-${rupiah(e.nominal)}</div>
+          <span class="status-badge">Lunas</span>
+        </div>
+      </li>
+    `).join('');
+  }
+
+  function simpanPengeluaran() {
+    const kategori   = document.getElementById('kategori').value.trim();
+    const nominal    = parseInt(document.getElementById('nominal').value);
+    const tanggal    = document.getElementById('tanggal').value;
+    const keterangan = document.getElementById('keterangan').value.trim();
+
+    if (!kategori) { showToast('Kategori wajib diisi!', 'error'); return; }
+    if (!nominal || nominal <= 0) { showToast('Nominal harus lebih dari 0!', 'error'); return; }
+    if (!tanggal) { showToast('Tanggal wajib diisi!', 'error'); return; }
+
+    Pengeluaran.add({ kategori, nominal, tanggal, keterangan });
+    showToast('Pengeluaran berhasil dicatat!', 'success');
+
+    // Reset form
+    document.getElementById('kategori').value = '';
+    document.getElementById('nominal').value = '';
+    document.getElementById('keterangan').value = '';
+    document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+
+    render();
+  }
+</script>
+</body>
+</html>
